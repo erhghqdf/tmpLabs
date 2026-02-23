@@ -7,7 +7,7 @@ public class OrdinaryRabbit extends BaseObject {
 
     @Override
     protected void applyStyle(javafx.scene.text.Text text) {
-        text.setFill(javafx.scene.paint.Color.BLACK); // Обычный — черный
+        text.setFill(javafx.scene.paint.Color.BLACK);
         text.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
     }
 }

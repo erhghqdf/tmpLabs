@@ -77,14 +77,10 @@ public class Habitat {
     public long getStartTime() {
         return startTime;
     }
-
     public void clear() {
         objects.clear();
     }
-
     public ArrayList<BaseObject> getObjects() {
         return objects;
     }
-
-
 }

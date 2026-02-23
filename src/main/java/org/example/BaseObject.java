@@ -14,15 +14,12 @@ public abstract class BaseObject implements IBehaviour {
     public double getX() {
         return x;
     }
-
     public double getY() {
         return y;
     }
-
     public Image getImage() {
         return image;
     }
-
     public javafx.scene.Node getVisualNode() {
         javafx.scene.text.Text text = new javafx.scene.text.Text("*");
         text.setX(x);
