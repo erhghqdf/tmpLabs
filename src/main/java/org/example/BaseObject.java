@@ -1,6 +1,8 @@
 package org.example;
 
+import javafx.scene.Node;
 import javafx.scene.image.Image;
+import javafx.scene.text.Text;
 
 public abstract class BaseObject implements IBehaviour {
     protected double x, y;
@@ -14,19 +16,22 @@ public abstract class BaseObject implements IBehaviour {
     public double getX() {
         return x;
     }
+
     public double getY() {
         return y;
     }
+
     public Image getImage() {
         return image;
     }
-    public javafx.scene.Node getVisualNode() {
-        javafx.scene.text.Text text = new javafx.scene.text.Text("*");
+
+    public Node getVisualNode() {
+        Text text = new Text("*");
         text.setX(x);
         text.setY(y);
         applyStyle(text);
         return text;
     }
 
-    protected abstract void applyStyle(javafx.scene.text.Text text);
+    protected abstract void applyStyle(Text text);
 }
