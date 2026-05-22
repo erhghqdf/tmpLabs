@@ -50,6 +50,9 @@ public class ObjectManager {
         if (!toRemove.isEmpty()) {
             objects.removeAll(toRemove);
             for (BaseObject obj : toRemove) {
+                if (obj.getAiThread() != null) {
+                    obj.getAiThread().terminate();
+                }
                 uniqueIds.remove(obj.getId());
                 List<BaseObject> list = birthMap.get(obj.getBirthTime());
                 if (list != null) {
@@ -63,6 +66,11 @@ public class ObjectManager {
     }
 
     public void clearObjects() {
+        for (BaseObject obj : objects) {
+            if (obj.getAiThread() != null) {
+                obj.getAiThread().terminate();
+            }
+        }
         objects.clear();
         uniqueIds.clear();
         birthMap.clear();
@@ -76,5 +84,7 @@ public class ObjectManager {
         return objects.stream().filter(obj -> obj instanceof AlbinoRabbit).count();
     }
 
-    public int getTotalCount() { return objects.size(); }
+    public int getTotalCount() {
+        return objects.size();
+    }
 }

@@ -9,6 +9,7 @@ public abstract class BaseObject implements IBehaviour {
     private int id;
     private long birthTime;
     private long lifeTime;
+    private BaseAI aiThread;
 
     public BaseObject(double x, double y) {
         this.x = x;
@@ -16,7 +17,10 @@ public abstract class BaseObject implements IBehaviour {
     }
 
     public double getX() { return x; }
+    public void setX(double x) { this.x = x; }
+
     public double getY() { return y; }
+    public void setY(double y) { this.y = y; }
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
@@ -27,11 +31,13 @@ public abstract class BaseObject implements IBehaviour {
     public long getLifeTime() { return lifeTime; }
     public void setLifeTime(long lifeTime) { this.lifeTime = lifeTime; }
 
+    public BaseAI getAiThread() { return aiThread; }
+    public void setAiThread(BaseAI aiThread) { this.aiThread = aiThread; }
+
     public Node getVisualNode() {
         ImageView imageView = new ImageView(getImage());
         imageView.setX(x);
         imageView.setY(y);
-        // imageView.setFitWidth(45);
         imageView.setFitHeight(45);
         imageView.setPreserveRatio(true);
         return imageView;
