@@ -1,13 +1,19 @@
 package org.example;
 
+import javafx.scene.image.Image;
+import java.io.InputStream;
+import java.util.Objects;
+
 public class OrdinaryRabbit extends BaseObject {
-    public OrdinaryRabbit(double x, double y) {
-        super(x, y);
+    private static final Image ORDINARY_IMAGE;
+
+    static {
+        InputStream is = OrdinaryRabbit.class.getResourceAsStream("/ordinary.png");
+        ORDINARY_IMAGE = new Image(Objects.requireNonNull(is));
     }
 
+    public OrdinaryRabbit(double x, double y) { super(x, y); }
+
     @Override
-    protected void applyStyle(javafx.scene.text.Text text) {
-        text.setFill(javafx.scene.paint.Color.BLACK);
-        text.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-    }
+    protected Image getImage() { return ORDINARY_IMAGE; }
 }

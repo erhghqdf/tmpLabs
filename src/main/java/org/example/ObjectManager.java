@@ -1,33 +1,71 @@
 package org.example;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class ObjectManager {
     private static ObjectManager instance;
-    private List<BaseObject> objects;
+    private final Vector<BaseObject> objects;
+    private final TreeSet<Integer> uniqueIds;
+    private final HashMap<Long, List<BaseObject>> birthMap;
+    private final Random random = new Random();
 
     private ObjectManager() {
-        objects = new ArrayList<>();
+        objects = new Vector<>();
+        uniqueIds = new TreeSet<>();
+        birthMap = new HashMap<>();
     }
 
-    public static ObjectManager getInstance() {
+    public static synchronized ObjectManager getInstance() {
         if (instance == null) {
             instance = new ObjectManager();
         }
         return instance;
     }
 
-    public List<BaseObject> getObjects() {
-        return objects;
+    public Vector<BaseObject> getObjects() { return objects; }
+    public HashMap<Long, List<BaseObject>> getBirthMap() { return birthMap; }
+
+    public void addObject(BaseObject obj, long currentElapsedSeconds, long lifeTime) {
+        int newId;
+        do {
+            newId = random.nextInt(900000) + 100000;
+        } while (uniqueIds.contains(newId));
+
+        obj.setId(newId);
+        obj.setBirthTime(currentElapsedSeconds);
+        obj.setLifeTime(lifeTime);
+
+        objects.add(obj);
+        uniqueIds.add(newId);
+        birthMap.computeIfAbsent(currentElapsedSeconds, k -> new ArrayList<>()).add(obj);
     }
 
-    public void addObject(BaseObject obj) {
-        objects.add(obj);
+    public void removeExpiredObjects(long currentElapsedSeconds) {
+        List<BaseObject> toRemove = new ArrayList<>();
+        for (BaseObject obj : objects) {
+            if (currentElapsedSeconds - obj.getBirthTime() >= obj.getLifeTime()) {
+                toRemove.add(obj);
+            }
+        }
+        if (!toRemove.isEmpty()) {
+            objects.removeAll(toRemove);
+            for (BaseObject obj : toRemove) {
+                uniqueIds.remove(obj.getId());
+                List<BaseObject> list = birthMap.get(obj.getBirthTime());
+                if (list != null) {
+                    list.remove(obj);
+                    if (list.isEmpty()) {
+                        birthMap.remove(obj.getBirthTime());
+                    }
+                }
+            }
+        }
     }
 
     public void clearObjects() {
         objects.clear();
+        uniqueIds.clear();
+        birthMap.clear();
     }
 
     public long getOrdinaryCount() {
@@ -38,7 +76,5 @@ public class ObjectManager {
         return objects.stream().filter(obj -> obj instanceof AlbinoRabbit).count();
     }
 
-    public int getTotalCount() {
-        return objects.size();
-    }
+    public int getTotalCount() { return objects.size(); }
 }

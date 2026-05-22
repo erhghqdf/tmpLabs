@@ -6,8 +6,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Text;
+import javafx.scene.image.ImageView;
 import javafx.stage.Stage;
 
 public class Main extends Application {
@@ -18,15 +17,19 @@ public class Main extends Application {
     private javafx.animation.AnimationTimer gameTimer;
     private boolean isSimulationRunning = false;
 
-    // элементы управления
     private Button startButton;
     private Button stopButton;
+    private Button currentObjectsButton;
     private CheckBox showInfoCheckBox;
     private RadioButton showTimeRadio;
     private RadioButton hideTimeRadio;
     private ToggleGroup timeToggleGroup;
+
     private TextField ordinaryPeriodField;
     private TextField albinoPeriodField;
+    private TextField ordinaryLifeField;
+    private TextField albinoLifeField;
+
     private ComboBox<String> probabilityComboBox;
     private ListView<String> probabilityListView;
 
@@ -36,47 +39,34 @@ public class Main extends Application {
     @Override
     public void start(Stage primaryStage) {
         root = new BorderPane();
-        habitat = new Habitat(600, 600);
+        habitat = new Habitat(675, 675);
 
-        // создаем визуальную область
         visualizationArea = new Pane();
         visualizationArea.setStyle("-fx-background-color: white; -fx-border-color: lightgray;");
-        visualizationArea.setPrefSize(600, 600);
+        visualizationArea.setPrefSize(720, 720);
 
-        // создаем панель управления
         VBox controlPanel = createControlPanel();
-
-        // создаем меню
         createMenuBar();
-
-        // создаем панель инструментов
         createToolBar();
 
-        // размещаем компоненты
-        VBox topPanel = new VBox();
-        topPanel.getChildren().addAll(menuBar, toolBar);
+        VBox topPanel = new VBox(menuBar, toolBar);
         root.setTop(topPanel);
-        root.setCenter(visualizationArea);
         root.setRight(controlPanel);
 
-        // таймер для отображения времени
         timerLabel = new Label("Время: 0с");
-        timerLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;");
-        timerLabel.setVisible(true);
+        timerLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold");
 
-        StackPane visualizationWithTimer = new StackPane();
-        visualizationWithTimer.getChildren().addAll(visualizationArea, timerLabel);
+        StackPane visualizationWithTimer = new StackPane(visualizationArea, timerLabel);
         StackPane.setAlignment(timerLabel, Pos.TOP_LEFT);
         StackPane.setMargin(timerLabel, new Insets(10));
         root.setCenter(visualizationWithTimer);
 
-        // создаем игровой таймер
         gameTimer = new javafx.animation.AnimationTimer() {
             @Override
             public void handle(long now) {
                 if (isSimulationRunning) {
-                    long elapsed = (System.currentTimeMillis() - habitat.getStartTime()) / 1000;
                     habitat.update(System.currentTimeMillis());
+                    long elapsed = habitat.getTotalElapsedSeconds();
 
                     if (showTimeRadio.isSelected()) {
                         timerLabel.setText("Время: " + elapsed + "с");
@@ -84,14 +74,12 @@ public class Main extends Application {
                     } else {
                         timerLabel.setVisible(false);
                     }
-
                     render();
                 }
             }
         };
 
-        // обработка клавиш
-        Scene scene = new Scene(root, 1000, 600);
+        Scene scene = new Scene(root, 1200, 800);
         scene.setOnKeyPressed(event -> {
             switch (event.getCode()) {
                 case B -> startSimulation();
@@ -100,16 +88,16 @@ public class Main extends Application {
             }
         });
 
-        primaryStage.setTitle("ТИМП Лабораторная работа №2 - Вариант 4");
+        primaryStage.setTitle("Лабораторная работа №3");
         primaryStage.setScene(scene);
         primaryStage.show();
     }
 
     private VBox createControlPanel() {
-        VBox panel = new VBox(15);
+        VBox panel = new VBox(10);
         panel.setPadding(new Insets(15));
         panel.setStyle("-fx-background-color: #f0f0f0; -fx-border-color: gray;");
-        panel.setPrefWidth(300);
+        panel.setPrefWidth(384);
 
         Label titleLabel = new Label("Панель управления");
         titleLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
@@ -118,15 +106,35 @@ public class Main extends Application {
         startButton = new Button("Старт (B)");
         stopButton = new Button("Стоп (E)");
         stopButton.setDisable(true);
-
-        startButton.setPrefWidth(100);
-        stopButton.setPrefWidth(100);
+        startButton.setPrefWidth(90);
+        stopButton.setPrefWidth(90);
 
         startButton.setOnAction(e -> startSimulation());
         stopButton.setOnAction(e -> stopSimulation());
 
-        buttonBox.getChildren().addAll(startButton, stopButton);
+        currentObjectsButton = new Button("Текущие объекты");
+        currentObjectsButton.setOnAction(e -> {
+            boolean wasRunning = isSimulationRunning;
 
+            if (wasRunning) {
+                isSimulationRunning = false;
+                gameTimer.stop();
+                habitat.pauseSimulation();
+            }
+
+            CurrentObjectsDialog dlg = new CurrentObjectsDialog(ObjectManager.getInstance().getBirthMap());
+            dlg.showAndWait();
+
+            if (wasRunning) {
+                isSimulationRunning = true;
+                habitat.resumeSimulation();
+                gameTimer.start();
+                startButton.setDisable(true);
+                stopButton.setDisable(false);
+            }
+        });
+
+        buttonBox.getChildren().addAll(startButton, stopButton);
         showInfoCheckBox = new CheckBox("Показывать информацию");
         showInfoCheckBox.setSelected(true);
 
@@ -138,22 +146,12 @@ public class Main extends Application {
         hideTimeRadio.setToggleGroup(timeToggleGroup);
         showTimeRadio.setSelected(true);
 
-        VBox timeBox = new VBox(5);
-        timeBox.getChildren().addAll(timeLabel, showTimeRadio, hideTimeRadio);
+        VBox timeBox = new VBox(5, timeLabel, showTimeRadio, hideTimeRadio);
         timeBox.setStyle("-fx-border-color: lightgray; -fx-border-radius: 5; -fx-padding: 10;");
 
         TitledPane paramsPane = createParametersPane();
 
-        panel.getChildren().addAll(
-                titleLabel,
-                buttonBox,
-                new Separator(),
-                showInfoCheckBox,
-                timeBox,
-                new Separator(),
-                paramsPane
-        );
-
+        panel.getChildren().addAll(titleLabel, buttonBox, currentObjectsButton, new Separator(), showInfoCheckBox, timeBox, new Separator(), paramsPane);
         return panel;
     }
 
@@ -163,33 +161,53 @@ public class Main extends Application {
         grid.setVgap(10);
         grid.setPadding(new Insets(10));
 
+        ColumnConstraints col1 = new ColumnConstraints();
+        col1.setHgrow(Priority.ALWAYS);
+
+        ColumnConstraints col2 = new ColumnConstraints();
+        col2.setMinWidth(100);
+        col2.setMaxWidth(100);
+
+        grid.getColumnConstraints().addAll(col1, col2);
+
         grid.add(new Label("Период рождения обычных:"), 0, 0);
         ordinaryPeriodField = new TextField("2.0");
-        ordinaryPeriodField.setPrefWidth(80);
+        ordinaryPeriodField.setPrefWidth(60);
         grid.add(ordinaryPeriodField, 1, 0);
 
         grid.add(new Label("Период рождения альбиносов:"), 0, 1);
         albinoPeriodField = new TextField("3.0");
-        albinoPeriodField.setPrefWidth(80);
+        albinoPeriodField.setPrefWidth(60);
         grid.add(albinoPeriodField, 1, 1);
 
-        grid.add(new Label("Вероятность рождения:"), 0, 2);
+        grid.add(new Label("Время жизни обычных:"), 0, 2);
+        ordinaryLifeField = new TextField("5");
+        ordinaryLifeField.setPrefWidth(60);
+        grid.add(ordinaryLifeField, 1, 2);
+
+        grid.add(new Label("Время жизни альбиносов:"), 0, 3);
+        albinoLifeField = new TextField("7");
+        albinoLifeField.setPrefWidth(60);
+        grid.add(albinoLifeField, 1, 3);
+
+        grid.add(new Label("Вероятность рождения:"), 0, 4);
         probabilityComboBox = new ComboBox<>();
         probabilityComboBox.getItems().addAll("0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%");
         probabilityComboBox.setValue("50%");
-        probabilityComboBox.setPrefWidth(80);
-        grid.add(probabilityComboBox, 1, 2);
+        probabilityComboBox.setPrefWidth(1000);
+        grid.add(probabilityComboBox, 1, 4);
 
-        grid.add(new Label("Макс. % альбиносов:"), 0, 3);
+        grid.add(new Label("Макс. % альбиносов:"), 0, 5);
         probabilityListView = new ListView<>();
         probabilityListView.getItems().addAll("0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%");
         probabilityListView.getSelectionModel().select(2);
         probabilityListView.setPrefHeight(100);
-        grid.add(probabilityListView, 1, 3);
+        probabilityListView.setPrefWidth(100);
+        grid.add(probabilityListView, 1, 5);
 
         Button applyButton = new Button("Применить");
         applyButton.setOnAction(e -> applyParameters());
-        grid.add(applyButton, 1, 4);
+        grid.add(applyButton, 1, 6);
 
         TitledPane titledPane = new TitledPane("Параметры симуляции", grid);
         titledPane.setCollapsible(false);
@@ -199,108 +217,43 @@ public class Main extends Application {
 
     private void createMenuBar() {
         menuBar = new MenuBar();
-
         Menu fileMenu = new Menu("Файл");
         MenuItem newSimulationItem = new MenuItem("Новая симуляция");
         newSimulationItem.setOnAction(e -> startSimulation());
-
         MenuItem stopSimulationItem = new MenuItem("Остановить");
         stopSimulationItem.setOnAction(e -> stopSimulation());
-
         MenuItem exitItem = new MenuItem("Выход");
         exitItem.setOnAction(e -> System.exit(0));
-
         fileMenu.getItems().addAll(newSimulationItem, stopSimulationItem, new SeparatorMenuItem(), exitItem);
-
-        Menu viewMenu = new Menu("Вид");
-        CheckMenuItem showInfoMenuItem = new CheckMenuItem("Показывать информацию");
-        showInfoMenuItem.setSelected(true);
-        showInfoMenuItem.selectedProperty().bindBidirectional(showInfoCheckBox.selectedProperty());
-
-        Menu timeMenu = new Menu("Отображение времени");
-        RadioMenuItem showTimeMenuItem = new RadioMenuItem("Показывать время");
-        RadioMenuItem hideTimeMenuItem = new RadioMenuItem("Скрывать время");
-        ToggleGroup timeMenuGroup = new ToggleGroup();
-        showTimeMenuItem.setToggleGroup(timeMenuGroup);
-        hideTimeMenuItem.setToggleGroup(timeMenuGroup);
-        showTimeMenuItem.setSelected(true);
-
-        showTimeMenuItem.selectedProperty().bindBidirectional(showTimeRadio.selectedProperty());
-        hideTimeMenuItem.selectedProperty().bindBidirectional(hideTimeRadio.selectedProperty());
-
-        timeMenu.getItems().addAll(showTimeMenuItem, hideTimeMenuItem);
-        viewMenu.getItems().addAll(showInfoMenuItem, timeMenu);
-
-        Menu helpMenu = new Menu("Помощь");
-        MenuItem aboutItem = new MenuItem("О программе");
-        aboutItem.setOnAction(e -> showAboutDialog());
-        helpMenu.getItems().add(aboutItem);
-
-        menuBar.getMenus().addAll(fileMenu, viewMenu, helpMenu);
+        menuBar.getMenus().add(fileMenu);
     }
 
     private void createToolBar() {
         toolBar = new ToolBar();
-
-        Button newButton = new Button("Новая");
-        newButton.setOnAction(e -> startSimulation());
-
-        Button stopButton = new Button("Стоп");
-        stopButton.setOnAction(e -> stopSimulation());
-
-        Separator separator = new Separator();
-
-        Button exitButton = new Button("Выход");
-        exitButton.setOnAction(e -> System.exit(0));
-
-        toolBar.getItems().addAll(newButton, stopButton, separator, exitButton);
+        Button newButton = new Button("Новая"); newButton.setOnAction(e -> startSimulation());
+        Button stopBtn = new Button("Стоп"); stopBtn.setOnAction(e -> stopSimulation());
+        toolBar.getItems().addAll(newButton, stopBtn);
     }
 
     private void applyParameters() {
         try {
-            // проверяем период обычных
-            double ordinaryPeriod = Double.parseDouble(ordinaryPeriodField.getText().trim());
-            if (ordinaryPeriod <= 0) throw new NumberFormatException("Период должен быть положительным");
-            habitat.setBirthPeriodOrdinary(ordinaryPeriod);
-
-            // проверяем период альбиносов
-            double albinoPeriod = Double.parseDouble(albinoPeriodField.getText().trim());
-            if (albinoPeriod <= 0) throw new NumberFormatException("Период должен быть положительным");
-            habitat.setBirthPeriodAlbino(albinoPeriod);
-
-            // получаем вероятность из комбобокса
-            String probStr = probabilityComboBox.getValue();
-            double probability = Integer.parseInt(probStr.replace("%", "")) / 100.0;
-            habitat.setBirthProbability(probability);
-
-            // получаем макс. процент альбиносов из списка
-            String maxStr = probabilityListView.getSelectionModel().getSelectedItem();
-            int maxPercent = Integer.parseInt(maxStr.replace("%", ""));
-            habitat.setMaxAlbinoPercent(maxPercent);
-
-        } catch (NumberFormatException e) {
-            showErrorDialog("Ошибка ввода",
-                    "Введено некорректное значение. Использованы значения по умолчанию.");
-
-            // устанавливаем значения по умолчанию
-            ordinaryPeriodField.setText("2.0");
-            albinoPeriodField.setText("3.0");
-            probabilityComboBox.setValue("50%");
-            probabilityListView.getSelectionModel().select(2);
-
-            habitat.setBirthPeriodOrdinary(2.0);
-            habitat.setBirthPeriodAlbino(3.0);
-            habitat.setBirthProbability(0.5);
-            habitat.setMaxAlbinoPercent(20);
+            habitat.setBirthPeriodOrdinary(Double.parseDouble(ordinaryPeriodField.getText().trim()));
+            habitat.setBirthPeriodAlbino(Double.parseDouble(albinoPeriodField.getText().trim()));
+            habitat.setLifeTimeOrdinary(Long.parseLong(ordinaryLifeField.getText().trim()));
+            habitat.setLifeTimeAlbino(Long.parseLong(albinoLifeField.getText().trim()));
+            habitat.setBirthProbability(Integer.parseInt(probabilityComboBox.getValue().replace("%", "")) / 100.0);
+            habitat.setMaxAlbinoPercent(Integer.parseInt(probabilityListView.getSelectionModel().getSelectedItem().replace("%", "")));
+        } catch (Exception e) {
+            showErrorDialog("Ошибка ввода", "Некорректные числовые параметры.");
         }
     }
 
     private void startSimulation() {
         if (!isSimulationRunning) {
+            applyParameters();
             isSimulationRunning = true;
             habitat.startSimulation();
             gameTimer.start();
-
             startButton.setDisable(true);
             stopButton.setDisable(false);
         }
@@ -308,49 +261,51 @@ public class Main extends Application {
 
     private void stopSimulation() {
         if (isSimulationRunning) {
-            if (showInfoCheckBox.isSelected()) {
-                long totalTime = (System.currentTimeMillis() - habitat.getStartTime()) / 1000;
-                long ordinaryCount = ObjectManager.getInstance().getOrdinaryCount();
-                long albinoCount = ObjectManager.getInstance().getAlbinoCount();
+            isSimulationRunning = false;
+            gameTimer.stop();
+            habitat.pauseSimulation();
 
+            long totalTime = habitat.getTotalElapsedSeconds();
+            long ordinaryCount = ObjectManager.getInstance().getOrdinaryCount();
+            long albinoCount = ObjectManager.getInstance().getAlbinoCount();
+
+            if (showInfoCheckBox.isSelected()) {
                 StatisticsDialog dialog = new StatisticsDialog(totalTime, ordinaryCount, albinoCount);
                 dialog.showAndWait().ifPresent(response -> {
                     if (response == ButtonType.OK) {
-                        // останавливаем симуляцию
-                        isSimulationRunning = false;
-                        gameTimer.stop();
-                        habitat.stopSimulation();
-                        startButton.setDisable(false);
-                        stopButton.setDisable(true);
-                        ObjectManager.getInstance().clearObjects();
-                        render();
+                        finishSimulationProcessing();
+                    } else {
+                        resumeSimulation();
                     }
-                    // при отмене симуляция продолжается
                 });
             } else {
-                // просто останавливаем без диалога
-                isSimulationRunning = false;
-                gameTimer.stop();
-                habitat.stopSimulation();
-                startButton.setDisable(false);
-                stopButton.setDisable(true);
-                ObjectManager.getInstance().clearObjects();
-                render();
+                finishSimulationProcessing();
             }
         }
     }
 
-    private void toggleTimeVisibility() {
-        if (showTimeRadio.isSelected()) {
-            hideTimeRadio.setSelected(true);
-        } else {
-            showTimeRadio.setSelected(true);
-        }
+    private void finishSimulationProcessing() {
+        isSimulationRunning = false;
+        gameTimer.stop();
+        habitat.stopSimulation();
+        startButton.setDisable(false);
+        stopButton.setDisable(true);
+        ObjectManager.getInstance().clearObjects();
+        render();
     }
 
-    private void render() {
-        visualizationArea.getChildren().removeIf(node -> node instanceof Text);
+    private void resumeSimulation() {
+        isSimulationRunning = true;
+        habitat.resumeSimulation();
+        gameTimer.start();
+        startButton.setDisable(true);
+        stopButton.setDisable(false);
+    }
 
+    private void toggleTimeVisibility() { showTimeRadio.setSelected(!showTimeRadio.isSelected()); }
+
+    private void render() {
+        visualizationArea.getChildren().removeIf(node -> node instanceof ImageView);
         for (BaseObject obj : ObjectManager.getInstance().getObjects()) {
             visualizationArea.getChildren().add(obj.getVisualNode());
         }
@@ -358,17 +313,6 @@ public class Main extends Application {
 
     private void showErrorDialog(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
-
-    private void showAboutDialog() {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("О программе");
-        alert.setHeaderText("Лабораторная работа №2");
-        alert.setContentText("ТИМП - Вариант 4\nСимуляция популяции кроликов\n\nУправление:\nB - Старт\nE - Стоп\nT - Показать/скрыть время");
-        alert.showAndWait();
+        alert.setTitle(title); alert.setContentText(message); alert.showAndWait();
     }
 }

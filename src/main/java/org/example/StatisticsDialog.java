@@ -13,18 +13,16 @@ public class StatisticsDialog extends Dialog<ButtonType> {
         setTitle("Статистика симуляции");
         setHeaderText("Результаты моделирования");
 
-        // создаем область для текста
         statsArea = new TextArea();
         statsArea.setEditable(false);
         statsArea.setPrefRowCount(10);
         statsArea.setPrefColumnCount(30);
         statsArea.setWrapText(true);
 
-        // формируем статистику
         StringBuilder stats = new StringBuilder();
         stats.append("Время симуляции: ").append(totalTime).append(" сек\n");
-        stats.append("Обычных кроликов (* черные): ").append(ordinaryCount).append("\n");
-        stats.append("Альбиносов (* красные): ").append(albinoCount).append("\n");
+        stats.append("Обычных кроликов: ").append(ordinaryCount).append("\n");
+        stats.append("Альбиносов: ").append(albinoCount).append("\n");
         stats.append("Всего объектов: ").append(ordinaryCount + albinoCount).append("\n");
 
         double albinoPercent = (ordinaryCount + albinoCount) == 0 ? 0 :
@@ -33,7 +31,6 @@ public class StatisticsDialog extends Dialog<ButtonType> {
 
         statsArea.setText(stats.toString());
 
-        // создаем контейнер
         VBox vbox = new VBox(10);
         vbox.setPadding(new Insets(10));
         vbox.getChildren().addAll(new Label("Информация о симуляции:"), statsArea);

@@ -1,13 +1,19 @@
 package org.example;
 
+import javafx.scene.image.Image;
+import java.io.InputStream;
+import java.util.Objects;
+
 public class AlbinoRabbit extends BaseObject {
-    public AlbinoRabbit(double x, double y) {
-        super(x, y);
+    private static final Image ALBINO_IMAGE;
+
+    static {
+        InputStream is = AlbinoRabbit.class.getResourceAsStream("/albino.png");
+        ALBINO_IMAGE = new Image(Objects.requireNonNull(is));
     }
 
+    public AlbinoRabbit(double x, double y) { super(x, y); }
+
     @Override
-    protected void applyStyle(javafx.scene.text.Text text) {
-        text.setFill(javafx.scene.paint.Color.RED); // Альбинос — красный
-        text.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-    }
+    protected Image getImage() { return ALBINO_IMAGE; }
 }
