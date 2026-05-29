@@ -101,7 +101,7 @@ public class Main extends Application {
             }
         });
 
-        primaryStage.setTitle("ТИМП Лабораторная работа №4 - Вариант 4");
+        primaryStage.setTitle("Лабораторная работа №4");
         primaryStage.setScene(scene);
         primaryStage.show();
     }
