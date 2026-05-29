@@ -1,6 +1,8 @@
 package org.example;
 
+import java.io.*;
 import java.util.List;
+import java.util.Vector;
 
 public class Habitat {
     private final int width;
@@ -17,8 +19,8 @@ public class Habitat {
     private long lifeTimeOrdinary = 5;
     private long lifeTimeAlbino = 7;
 
-    private final Object ordinaryLock = new Object();
-    private final Object albinoLock = new Object();
+    private final transient Object ordinaryLock = new Object();
+    private final transient Object albinoLock = new Object();
     private boolean isOrdinaryAIActive = true;
     private boolean isAlbinoAIActive = true;
     private int priorityOrdinary = Thread.NORM_PRIORITY;
@@ -40,23 +42,16 @@ public class Habitat {
     public boolean isAlbinoAIActive() { return isAlbinoAIActive; }
 
     public void setOrdinaryAIActive(boolean active) {
-        synchronized (ordinaryLock) {
-            this.isOrdinaryAIActive = active;
-            if (active && isRunning) {
-                ordinaryLock.notifyAll();
-            }
-        }
+        this.isOrdinaryAIActive = active;
+        notifyAllAI();
     }
 
     public void setAlbinoAIActive(boolean active) {
-        synchronized (albinoLock) {
-            this.isAlbinoAIActive = active;
-            if (active && isRunning) {
-                albinoLock.notifyAll();
-            }
-        }
+        this.isAlbinoAIActive = active;
+        notifyAllAI();
     }
 
+    public int getPriorityOrdinary() { return priorityOrdinary; }
     public void setPriorityOrdinary(int priority) {
         this.priorityOrdinary = priority;
         for (BaseObject obj : ObjectManager.getInstance().getObjects()) {
@@ -66,6 +61,7 @@ public class Habitat {
         }
     }
 
+    public int getPriorityAlbino() { return priorityAlbino; }
     public void setPriorityAlbino(int priority) {
         this.priorityAlbino = priority;
         for (BaseObject obj : ObjectManager.getInstance().getObjects()) {
@@ -75,55 +71,52 @@ public class Habitat {
         }
     }
 
-    public void update(long currentMillis) {
-        totalElapsedSeconds = pausedSeconds + ((currentMillis - startTime) / 1000);
-        if (totalElapsedSeconds != lastUpdateSecond) {
-            ObjectManager.getInstance().removeExpiredObjects(totalElapsedSeconds);
-        } else {
-            return;
-        }
-        lastUpdateSecond = totalElapsedSeconds;
-
-        if (totalElapsedSeconds > 0 && totalElapsedSeconds % (int) birthPeriodOrdinary == 0) {
-            if (Math.random() < birthProbability) { spawnOrdinary(totalElapsedSeconds); }
-        }
-        if (totalElapsedSeconds > 0 && totalElapsedSeconds % (int) birthPeriodAlbino == 0) {
-            long albinoCount = ObjectManager.getInstance().getAlbinoCount();
-            long totalCount = ObjectManager.getInstance().getTotalCount();
-            double currentPercent = totalCount == 0 ? 0 : ((double) albinoCount / totalCount) * 100;
-            if (currentPercent < maxAlbinoPercent) { spawnAlbino(totalElapsedSeconds); }
-        }
-    }
-
-    private void spawnOrdinary(long elapsed) {
-        double rx = Math.random() * (width - 45);
-        double ry = Math.random() * (height - 45);
-        OrdinaryRabbit rabbit = new OrdinaryRabbit(rx, ry);
-        OrdinaryRabbitAI ai = new OrdinaryRabbitAI(rabbit, this);
-        ai.setPriority(priorityOrdinary);
-        rabbit.setAiThread(ai);
-        ObjectManager.getInstance().addObject(rabbit, elapsed, lifeTimeOrdinary);
-        ai.start();
-    }
-
-    private void spawnAlbino(long elapsed) {
-        double rx = Math.random() * (width - 45);
-        double ry = Math.random() * (height - 45);
-        AlbinoRabbit rabbit = new AlbinoRabbit(rx, ry);
-        AlbinoRabbitAI ai = new AlbinoRabbitAI(rabbit, this);
-        ai.setPriority(priorityAlbino);
-        rabbit.setAiThread(ai);
-        ObjectManager.getInstance().addObject(rabbit, elapsed, lifeTimeAlbino);
-        ai.start();
-    }
-
     public void startSimulation() {
         isRunning = true;
         startTime = System.currentTimeMillis();
         pausedSeconds = 0;
+        totalElapsedSeconds = 0;
         lastUpdateSecond = -1;
-        ObjectManager.getInstance().clearObjects();
-        notifyAllAI();
+    }
+
+    public void update(long elapsedSeconds) {
+        if (!isRunning) return;
+        totalElapsedSeconds = elapsedSeconds;
+
+        if (totalElapsedSeconds == lastUpdateSecond) return;
+        lastUpdateSecond = totalElapsedSeconds;
+
+        ObjectManager.getInstance().removeExpiredObjects(totalElapsedSeconds);
+
+        if (totalElapsedSeconds % birthPeriodOrdinary == 0) {
+            if (Math.random() < birthProbability) {
+                double rx = Math.random() * (width - 45);
+                double ry = Math.random() * (height - 45);
+                OrdinaryRabbit rabbit = new OrdinaryRabbit(rx, ry);
+                ObjectManager.getInstance().addObject(rabbit, totalElapsedSeconds, lifeTimeOrdinary);
+                OrdinaryRabbitAI ai = new OrdinaryRabbitAI(rabbit, this);
+                ai.setPriority(priorityOrdinary);
+                rabbit.setAiThread(ai);
+                ai.start();
+            }
+        }
+
+        if (totalElapsedSeconds % birthPeriodAlbino == 0) {
+            long total = ObjectManager.getInstance().getObjects().size();
+            long albinos = ObjectManager.getInstance().getAlbinoCount();
+            double percent = total == 0 ? 0 : (double) albinos / total * 100;
+
+            if (percent < maxAlbinoPercent) {
+                double rx = Math.random() * (width - 45);
+                double ry = Math.random() * (height - 45);
+                AlbinoRabbit rabbit = new AlbinoRabbit(rx, ry);
+                ObjectManager.getInstance().addObject(rabbit, totalElapsedSeconds, lifeTimeAlbino);
+                AlbinoRabbitAI ai = new AlbinoRabbitAI(rabbit, this);
+                ai.setPriority(priorityAlbino);
+                rabbit.setAiThread(ai);
+                ai.start();
+            }
+        }
     }
 
     public void pauseSimulation() {
@@ -133,7 +126,7 @@ public class Habitat {
 
     public void resumeSimulation() {
         isRunning = true;
-        startTime = System.currentTimeMillis();
+        startTime = System.currentTimeMillis() - (pausedSeconds * 1000);
         lastUpdateSecond = -1;
         notifyAllAI();
     }
@@ -158,10 +151,66 @@ public class Habitat {
     public void setMaxAlbinoPercent(int percent) { this.maxAlbinoPercent = percent; }
     public void setLifeTimeOrdinary(long lifeTime) { this.lifeTimeOrdinary = lifeTime; }
     public void setLifeTimeAlbino(long lifeTime) { this.lifeTimeAlbino = lifeTime; }
+
     public double getBirthPeriodOrdinary() { return birthPeriodOrdinary; }
     public double getBirthPeriodAlbino() { return birthPeriodAlbino; }
     public double getBirthProbability() { return birthProbability; }
     public int getMaxAlbinoPercent() { return maxAlbinoPercent; }
     public long getLifeTimeOrdinary() { return lifeTimeOrdinary; }
     public long getLifeTimeAlbino() { return lifeTimeAlbino; }
+
+    public void saveSimulation(File file) throws IOException {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(file))) {
+            oos.writeDouble(birthProbability);
+            oos.writeInt(maxAlbinoPercent);
+            oos.writeLong(totalElapsedSeconds);
+            oos.writeDouble(birthPeriodOrdinary);
+            oos.writeDouble(birthPeriodAlbino);
+            oos.writeLong(lifeTimeOrdinary);
+            oos.writeLong(lifeTimeAlbino);
+            oos.writeBoolean(isOrdinaryAIActive);
+            oos.writeBoolean(isAlbinoAIActive);
+            oos.writeInt(priorityOrdinary);
+            oos.writeInt(priorityAlbino);
+
+            Vector<BaseObject> currentObjects = ObjectManager.getInstance().getObjects();
+            oos.writeObject(currentObjects);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public void loadSimulation(File file) throws IOException, ClassNotFoundException {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
+            birthProbability = ois.readDouble();
+            maxAlbinoPercent = ois.readInt();
+            totalElapsedSeconds = ois.readLong();
+            birthPeriodOrdinary = ois.readDouble();
+            birthPeriodAlbino = ois.readDouble();
+            lifeTimeOrdinary = ois.readLong();
+            lifeTimeAlbino = ois.readLong();
+            isOrdinaryAIActive = ois.readBoolean();
+            isAlbinoAIActive = ois.readBoolean();
+            priorityOrdinary = ois.readInt();
+            priorityAlbino = ois.readInt();
+
+            Vector<BaseObject> loadedObjects = (Vector<BaseObject>) ois.readObject();
+            ObjectManager.getInstance().setLoadedObjects(loadedObjects);
+
+            for (BaseObject obj : ObjectManager.getInstance().getObjects()) {
+                obj.rebuildVisualNode();
+                if (obj instanceof OrdinaryRabbit) {
+                    OrdinaryRabbitAI ai = new OrdinaryRabbitAI(obj, this);
+                    ai.setPriority(priorityOrdinary);
+                    obj.setAiThread(ai);
+                    ai.start();
+                } else if (obj instanceof AlbinoRabbit) {
+                    AlbinoRabbitAI ai = new AlbinoRabbitAI(obj, this);
+                    ai.setPriority(priorityAlbino);
+                    obj.setAiThread(ai);
+                    ai.start();
+                }
+            }
+            pausedSeconds = totalElapsedSeconds;
+        }
+    }
 }

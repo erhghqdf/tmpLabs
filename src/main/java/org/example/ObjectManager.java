@@ -40,6 +40,17 @@ public class ObjectManager {
         birthMap.computeIfAbsent(currentElapsedSeconds, k -> new ArrayList<>()).add(obj);
     }
 
+    public void setLoadedObjects(Vector<BaseObject> loadedObjects) {
+        clearObjects();
+        if (loadedObjects != null) {
+            for (BaseObject obj : loadedObjects) {
+                objects.add(obj);
+                uniqueIds.add(obj.getId());
+                birthMap.computeIfAbsent(obj.getBirthTime(), k -> new ArrayList<>()).add(obj);
+            }
+        }
+    }
+
     public void removeExpiredObjects(long currentElapsedSeconds) {
         List<BaseObject> toRemove = new ArrayList<>();
         for (BaseObject obj : objects) {
@@ -82,9 +93,5 @@ public class ObjectManager {
 
     public long getAlbinoCount() {
         return objects.stream().filter(obj -> obj instanceof AlbinoRabbit).count();
-    }
-
-    public int getTotalCount() {
-        return objects.size();
     }
 }
