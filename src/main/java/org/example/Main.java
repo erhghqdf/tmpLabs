@@ -477,7 +477,7 @@ public class Main extends Application {
         if (!isSimulationRunning) {
             applyParameters();
             isSimulationRunning = true;
-            habitat.startSimulation();
+            habitat.resumeSimulation();
             gameTimer.start();
             startButton.setDisable(true);
             stopButton.setDisable(false);
@@ -714,6 +714,8 @@ public class Main extends Application {
                 isSimulationRunning = false;
                 startButton.setDisable(false);
                 stopButton.setDisable(true);
+
+                habitat.pauseSimulation();
 
             } catch (Exception ex) {
                 showErrorDialog("Ошибка загрузки", "Не удалось загрузить симуляцию из файла: " + ex.getMessage());

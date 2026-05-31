@@ -6,6 +6,7 @@ import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.io.PrintWriter;
 import java.util.Scanner;
+import java.util.Vector;
 
 public class ConsoleCommand extends Thread {
     private PipedInputStream pipedInput;
@@ -82,19 +83,22 @@ public class ConsoleCommand extends Thread {
         long toRemove = (long) Math.ceil(albinoCount * percent / 100.0);
         long removed = 0;
 
-        for (BaseObject obj : ObjectManager.getInstance().getObjects()) {
+        Vector<BaseObject> objects = ObjectManager.getInstance().getObjects();
+
+        for (int i = objects.size() - 1; i >= 0; i--) {
             if (removed >= toRemove) break;
+            BaseObject obj = objects.get(i);
             if (obj instanceof AlbinoRabbit) {
                 if (obj.getAiThread() != null) {
                     obj.getAiThread().terminate();
                 }
-                ObjectManager.getInstance().getObjects().remove(obj);
+                objects.remove(i);
                 removed++;
             }
         }
 
         return String.format("Удалено %d из %d кроликов-альбиносов (%.1f%%)",
-                removed, albinoCount, percent);
+                removed, albinoCount, (double) removed / albinoCount * 100);
     }
 
     public void terminate() {
